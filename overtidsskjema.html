@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Overtidsskjema</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0057a8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Overtid">
+
+  <!-- Apple touch icon (inline SVG som base64) -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxODAgMTgwJz48cmVjdCB3aWR0aD0nMTgwJyBoZWlnaHQ9JzE4MCcgcng9JzQwJyBmaWxsPScjMDA1N2E4Jy8+PHRleHQgeD0nOTAnIHk9JzEyNScgZm9udC1zaXplPScxMDAnIHRleHQtYW5jaG9yPSdtaWRkbGUnIGZpbGw9J3doaXRlJz7im6E8L3RleHQ+PC9zdmc+">
+
+  <style>
+    :root {
+      --blue: #0057a8;
+      --blue-dark: #003f7f;
+      --red: #c0392b;
+      --bg: #f0f4f8;
+      --card: #ffffff;
+      --border: #d1d9e0;
+      --text: #1a2332;
+      --muted: #64748b;
+      --radius: 12px;
+      --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 16px 16px 40px;
+    }
+
+    /* Header */
+    .header {
+      background: var(--blue);
+      border-radius: var(--radius);
+      padding: 20px 16px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-img {
+      height: 36px;
+      width: auto;
+      filter: brightness(0) invert(1);
+    }
+    .header h1 {
+      color: white;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    /* Install banner */
+    #installBanner {
+      background: #fff3cd;
+      border: 1px solid #ffc107;
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 13.5px;
+      color: #7a5c00;
+      display: none;
+    }
+    #installBanner strong { display: block; margin-bottom: 4px; font-size: 14px; }
+    #installBanner.show { display: block; }
+
+    /* Card */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 12px;
+    }
+
+    /* Form elements */
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+
+    input[type="text"],
+    input[type="date"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 16px; /* prevents iOS zoom */
+      background: #f8fafc;
+      color: var(--text);
+      appearance: none;
+      -webkit-appearance: none;
+      transition: border 0.15s;
+      margin-bottom: 12px;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--blue);
+      background: #fff;
+    }
+
+    textarea { min-height: 90px; resize: vertical; }
+
+    .time-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+    .time-row label { font-size: 12px; color: var(--muted); }
+    .time-row select { margin-bottom: 0; }
+    .time-row .field { display: flex; flex-direction: column; gap: 4px; }
+
+    /* Buttons */
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { opacity: 0.8; transform: scale(0.98); }
+    .btn-primary { background: var(--blue); color: white; }
+    .btn-send { background: #1a7a3c; color: white; }
+    .btn-danger { background: var(--red); color: white; }
+
+    /* Entries */
+    .entry-item {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      position: relative;
+    }
+    .entry-meta {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--blue);
+      margin-bottom: 3px;
+    }
+    .entry-hours {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .entry-task {
+      font-size: 14px;
+      color: var(--text);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+    .delete-btn {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      background: none;
+      border: none;
+      font-size: 22px;
+      color: #aaa;
+      cursor: pointer;
+      padding: 0;
+      line-height: 1;
+    }
+    .delete-btn:active { color: var(--red); }
+
+    .total-bar {
+      background: var(--blue);
+      color: white;
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 30px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .empty-state .icon { font-size: 36px; display: block; margin-bottom: 8px; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #1a2332;
+      color: white;
+      padding: 12px 22px;
+      border-radius: 50px;
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 999;
+      transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+      white-space: nowrap;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* iOS bottom safe area */
+    .bottom-safe { height: max(20px, env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Install banner (vises på iOS Safari) -->
+  <div id="installBanner">
+    <strong>📱 Installer som app</strong>
+    Trykk på <strong>Del-knappen</strong> (□↑) nede i Safari → «Legg til på Hjem-skjerm» for å bruke som app.
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <img class="logo-img" src="https://perhagen.no/cdn/shop/files/logo_260x@2x.png?v=1613479162" alt="Per Hagen" onerror="this.style.display='none'">
+    <h1>⏱ Overtidsskjema</h1>
+  </div>
+
+  <!-- Skjema -->
+  <div class="card">
+    <div class="card-title">Ny registrering</div>
+
+    <label for="name">Navn</label>
+    <input type="text" id="name" placeholder="Ditt navn" autocomplete="name" autocapitalize="words">
+
+    <label>Dato og klokkeslett</label>
+    <div class="time-row">
+      <div class="field">
+        <label for="date" style="font-size:12px; color:var(--muted); margin-bottom:4px;">Dato</label>
+        <input type="date" id="date">
+      </div>
+      <div class="field">
+        <label for="from" style="font-size:12px; color:var(--muted); margin-bottom:4px;">Fra</label>
+        <select id="from"></select>
+      </div>
+      <div class="field">
+        <label for="to" style="font-size:12px; color:var(--muted); margin-bottom:4px;">Til</label>
+        <select id="to"></select>
+      </div>
+    </div>
+
+    <label for="task">Hva ble gjort</label>
+    <textarea id="task" placeholder="Beskriv arbeidet som ble utført..."></textarea>
+
+    <button class="btn btn-primary" id="addBtn">➕ Legg til</button>
+  </div>
+
+  <!-- Oversikt -->
+  <div class="card">
+    <div class="card-title">Registrerte timer</div>
+    <div id="entriesList"></div>
+    <div id="totalBar" class="total-bar" style="display:none">
+      <span>Total overtid</span>
+      <span id="totalHours">0 timer</span>
+    </div>
+  </div>
+
+  <!-- Handlinger -->
+  <div class="card">
+    <div class="card-title">Handlinger</div>
+    <button class="btn btn-send" id="sendBtn">📤 Generer og send PDF</button>
+    <button class="btn btn-danger" id="clearBtn">🧹 Tøm alt</button>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+<script>
+  // --- State ---
+  let entries = [];
+  try { entries = JSON.parse(localStorage.getItem('overtime_entries')) || []; } catch(e) {}
+
+  // --- Name persistence ---
+  const nameEl = document.getElementById('name');
+  try { nameEl.value = localStorage.getItem('saved_name') || ''; } catch(e) {}
+  nameEl.addEventListener('input', () => {
+    try { localStorage.setItem('saved_name', nameEl.value.trim()); } catch(e) {}
+  });
+
+  // --- Date default ---
+  document.getElementById('date').value = new Date().toISOString().split('T')[0];
+
+  // --- Time options ---
+  function buildTimeOptions(sel, defaultVal) {
+    let html = '<option value="">--:--</option>';
+    for (let h = 0; h < 24; h++) {
+      for (let m of [0, 30]) {
+        const t = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+        html += `<option value="${t}"${t===defaultVal?' selected':''}>${t}</option>`;
+      }
+    }
+    sel.innerHTML = html;
+  }
+  buildTimeOptions(document.getElementById('from'), '16:00');
+  buildTimeOptions(document.getElementById('to'), '18:00');
+
+  // --- Helpers ---
+  function calcHours(from, to) {
+    const [fh,fm] = from.split(':').map(Number);
+    const [th,tm] = to.split(':').map(Number);
+    let d = (th*60+tm - (fh*60+fm)) / 60;
+    if (d < 0) d += 24;
+    return d;
+  }
+
+  function fmtDate(iso) {
+    const d = new Date(iso + 'T00:00:00');
+    return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`;
+  }
+
+  function showToast(msg, duration=2500) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), duration);
+  }
+
+  function saveEntries() {
+    try { localStorage.setItem('overtime_entries', JSON.stringify(entries)); } catch(e) {}
+  }
+
+  // --- Render ---
+  function render() {
+    const list = document.getElementById('entriesList');
+    const totalBar = document.getElementById('totalBar');
+    list.innerHTML = '';
+
+    if (entries.length === 0) {
+      list.innerHTML = '<div class="empty-state"><span class="icon">📋</span>Ingen timer registrert ennå.</div>';
+      totalBar.style.display = 'none';
+      return;
+    }
+
+    let total = 0;
+    entries.forEach((e, i) => {
+      total += e.hours;
+      const div = document.createElement('div');
+      div.className = 'entry-item';
+      div.innerHTML = `
+        <button class="delete-btn" data-i="${i}" aria-label="Slett">×</button>
+        <div class="entry-meta">${fmtDate(e.date)}</div>
+        <div class="entry-hours">${e.from} – ${e.to} &nbsp;·&nbsp; ${e.hours.toFixed(2)} timer</div>
+        <div class="entry-task">${e.task}</div>
+      `;
+      list.appendChild(div);
+    });
+
+    totalBar.style.display = 'flex';
+    document.getElementById('totalHours').textContent = `${total.toFixed(2)} timer`;
+
+    list.querySelectorAll('.delete-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (confirm('Vil du slette denne linjen?')) {
+          entries.splice(parseInt(btn.dataset.i), 1);
+          saveEntries();
+          render();
+        }
+      });
+    });
+  }
+
+  // --- Add entry ---
+  document.getElementById('addBtn').addEventListener('click', () => {
+    const date = document.getElementById('date').value;
+    const from = document.getElementById('from').value;
+    const to = document.getElementById('to').value;
+    const task = document.getElementById('task').value.trim();
+    const name = nameEl.value.trim();
+
+    if (!date || !from || to === '--:--' || from === '--:--' || !task || !name) {
+      alert('Fyll ut alle feltene.');
+      return;
+    }
+
+    const hours = calcHours(from, to);
+    if (hours <= 0) { alert('«Til»-tid må være etter «Fra»-tid.'); return; }
+
+    entries.push({ date, from, to, task, hours });
+    entries.sort((a,b) => a.date.localeCompare(b.date) || a.from.localeCompare(b.from));
+    saveEntries();
+    render();
+
+    document.getElementById('task').value = '';
+    showToast('✅ Lagt til!');
+  });
+
+  // --- Clear ---
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    if (entries.length === 0) { showToast('Ingen timer å slette.'); return; }
+    if (confirm('Er du sikker på at du vil slette alle registreringer?')) {
+      entries = [];
+      saveEntries();
+      render();
+      showToast('🧹 Alt er slettet.');
+    }
+  });
+
+  // --- PDF + Send (iOS-compatible) ---
+  document.getElementById('sendBtn').addEventListener('click', async () => {
+    if (entries.length === 0) { alert('Ingen timer å sende.'); return; }
+    const name = nameEl.value.trim() || 'Ukjent';
+
+    try {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      // Logo (med fallback hvis fetch feiler på iOS)
+      try {
+        const resp = await fetch('https://perhagen.no/cdn/shop/files/logo_260x@2x.png?v=1613479162');
+        const blob = await resp.blob();
+        const dataUrl = await new Promise((res,rej) => {
+          const r = new FileReader();
+          r.onload = () => res(r.result);
+          r.onerror = rej;
+          r.readAsDataURL(blob);
+        });
+        doc.addImage(dataUrl, 'PNG', 45, 5, 120, 18);
+      } catch(logoErr) {
+        // Logo-lasting feilet – fortsetter uten logo
+        console.warn('Logo ikke lastet:', logoErr);
+      }
+
+      const yStart = 38;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(16);
+      doc.text('Overtidsskjema', 105, yStart, { align: 'center' });
+      doc.setFontSize(12);
+      doc.text(`Navn: ${name}`, 15, yStart + 10);
+      doc.text(`Generert: ${fmtDate(new Date().toISOString().split('T')[0])}`, 150, yStart + 10);
+
+      const total = entries.reduce((s,e) => s+e.hours, 0);
+
+      doc.autoTable({
+        head: [['Dato', 'Hva ble gjort', 'Fra', 'Til', 'Timer']],
+        body: entries.map(e => [fmtDate(e.date), e.task, e.from, e.to, e.hours.toFixed(2)]),
+        startY: yStart + 18,
+        theme: 'grid',
+        styles: { fontSize: 10, cellPadding: 3, lineWidth: 0.3 },
+        headStyles: { fillColor: [0, 87, 168], textColor: [255,255,255], fontStyle: 'bold' },
+        columnStyles: { 0: {cellWidth: 28}, 2: {cellWidth: 16}, 3: {cellWidth: 16}, 4: {cellWidth: 16} }
+      });
+
+      doc.setFont('helvetica', 'bold');
+      doc.text(`Total: ${total.toFixed(2)} timer`, 160, doc.lastAutoTable.finalY + 10);
+
+      const fileName = `Overtidsskjema_${name.replace(/\s+/g,'_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+
+      // iOS Safari-kompatibel nedlasting
+      const pdfOutput = doc.output('datauristring');
+
+      // Metode 1: Forsøk direkte nedlasting
+      const a = document.createElement('a');
+      a.href = pdfOutput;
+      a.download = fileName;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => a.remove(), 500);
+
+      showToast('📄 PDF klar! Åpner e-post...', 3000);
+
+      // Åpne mailto etter 1.5 sek
+      setTimeout(() => {
+        const subject = encodeURIComponent(`Overtidsskjema – ${name}`);
+        const body = encodeURIComponent(`Hei,\n\nVennligst se vedlagt PDF for overtidsskjema.\n\nMed vennlig hilsen,\n${name}`);
+        window.location.href = `mailto:persteffen@perhagen.no?subject=${subject}&body=${body}`;
+      }, 1500);
+
+    } catch (err) {
+      console.error(err);
+      alert('Noe gikk galt ved generering av PDF. Prøv igjen.');
+    }
+  });
+
+  // --- iOS Install Banner ---
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.navigator.standalone === true;
+  if (isIOS && !isStandalone) {
+    document.getElementById('installBanner').classList.add('show');
+  }
+
+  // --- Android PWA install prompt ---
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    // Vis install-knapp for Android
+    const banner = document.getElementById('installBanner');
+    banner.innerHTML = '<strong>📱 Installer som app</strong>Trykk her for å installere appen på hjemskjermen. <button onclick="installApp()" style="margin-left:8px;padding:4px 10px;background:var(--blue);color:white;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Installer</button>';
+    banner.classList.add('show');
+  });
+
+  window.installApp = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById('installBanner').classList.remove('show');
+    }
+  };
+
+  // --- Init ---
+  render();
+
+  // --- Service Worker (offline-støtte) ---
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+</script>
+</body>
+</html>
